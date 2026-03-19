@@ -1,0 +1,11 @@
+# Generated files
+dist/
+node_modules/
+*.cjs
+
+# Planning docs (markdown linting is not desired here)
+.planning/
+
+# Lock files
+pnpm-lock.yaml
+package-lock.json
