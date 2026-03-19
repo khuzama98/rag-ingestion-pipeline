@@ -9,3 +9,6 @@ node_modules/
 # Lock files
 pnpm-lock.yaml
 package-lock.json
+
+# Skill shims — JS files that are not TypeScript source; ESLint also ignores skills/**/*.js
+skills/**/*.js
