@@ -1,4 +1,19 @@
+# Dependencies
 node_modules/
-.planning/
-.env
+
+# Build output
 dist/
+
+# Environment secrets — NEVER commit .env
+.env
+.env.local
+.env.*.local
+
+# Planning (internal)
+.planning/
+
+# Input data (potentially large/sensitive)
+pdfs/
+
+# TypeScript incremental build info
+*.tsbuildinfo
