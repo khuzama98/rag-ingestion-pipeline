@@ -48,6 +48,20 @@ importers:
         specifier: 'catalog:'
         version: 8.57.1(eslint@10.0.3)(typescript@5.9.3)
 
+  packages/ingestion:
+    dependencies:
+      '@rag/types':
+        specifier: workspace:*
+        version: link:../types
+
+  packages/skill:
+    dependencies:
+      '@rag/types':
+        specifier: workspace:*
+        version: link:../types
+
+  packages/types: {}
+
   skills/velorath-lore:
     dependencies:
       '@qdrant/js-client-rest':
