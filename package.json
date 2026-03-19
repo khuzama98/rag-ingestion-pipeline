@@ -1,19 +1,24 @@
 {
-  "name": "ingestion",
-  "version": "1.0.0",
-  "description": "",
-  "main": "ingest.cjs",
+  "name": "rag-pipeline",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "tsc --build",
+    "build:watch": "tsc --build --watch",
+    "clean": "tsc --build --clean",
+    "typecheck": "tsc --build --dry",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@qdrant/js-client-rest": "^1.17.0",
-    "dotenv": "^17.3.1",
-    "neo4j-driver": "^6.0.1",
-    "pdf-parse": "^1.1.1"
-  },
-  "type": "module"
+  "devDependencies": {
+    "typescript": "catalog:",
+    "eslint": "catalog:",
+    "typescript-eslint": "catalog:",
+    "prettier": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "@types/node": "catalog:"
+  }
 }

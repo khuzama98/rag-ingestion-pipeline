@@ -1,0 +1,11 @@
+packages:
+  - 'packages/*'
+  - 'skills/*'
+
+catalog:
+  typescript: "5.9.3"
+  eslint: "10.0.3"
+  "typescript-eslint": "8.57.1"
+  prettier: "3.8.1"
+  "eslint-config-prettier": "^9.1.0"
+  "@types/node": "^22.15.0"
