@@ -56,7 +56,7 @@ describe('extractEntities', () => {
     })
     const logger = pino({ level: 'silent' })
     const result = await extractEntities('some text', 'chunk-id-1', 'key', 'model', logger)
-    expect(result.entities).toEqual(['Concept A', 'Concept B'])
+    expect(result.entities).toEqual(['concept a', 'concept b'])
     expect(result.relationships).toHaveLength(1)
   })
 
