@@ -7,7 +7,7 @@ import { createDriver, setupNeo4j, createDocumentNode, saveToNeo4j } from './neo
 import { setupQdrant, saveChunksToQdrant } from './qdrant.js'
 import { extractTextFromPDF, chunkText } from './pdf.js'
 import { extractEntities } from './extraction.js'
-import { sleep } from './utils.js'
+import { sleep, CircuitBreaker, CircuitOpenError } from './utils.js'
 
 const CHUNK_SIZE = 400
 const CHUNK_OVERLAP = 50
@@ -21,6 +21,8 @@ export async function processPDF(
   filePath: string,
   qdrantClient: QdrantClient,
   neo4jDriver: ReturnType<typeof createDriver>,
+  openrouterCircuit: CircuitBreaker,
+  neo4jCircuit: CircuitBreaker,
 ): Promise<void> {
   const fileName = path.basename(filePath)
   const log = logger.child({ fileName })
@@ -47,12 +49,35 @@ export async function processPDF(
     const chunkId = chunkIds[i]
     if (chunk == null || chunkId == null) continue
 
-    const { entities, relationships } = await extractEntities(
-      chunk.text, chunkId, env.OPENROUTER_API_KEY, CHAT_MODEL, log,
-    )
-    await saveToNeo4j(neo4jDriver, entities, relationships, fileName, chunkId, i)
-    totalEntities += entities.length
-    totalRelationships += relationships.length
+    let extraction: { entities: string[]; relationships: Array<{ from: string; to: string; type: string }> }
+    try {
+      extraction = await openrouterCircuit.call(() =>
+        extractEntities(chunk.text, chunkId, env.OPENROUTER_API_KEY, CHAT_MODEL, log)
+      )
+    } catch (err) {
+      if (err instanceof CircuitOpenError) {
+        log.warn({ chunkId }, 'openrouter circuit open — skipping entity extraction for remaining chunks')
+        break
+      }
+      log.error({ err, chunkId }, 'entity extraction failed')
+      continue
+    }
+
+    try {
+      await neo4jCircuit.call(() =>
+        saveToNeo4j(neo4jDriver, extraction.entities, extraction.relationships, fileName, chunkId, i)
+      )
+    } catch (err) {
+      if (err instanceof CircuitOpenError) {
+        log.warn({ chunkId }, 'neo4j circuit open — skipping neo4j writes for remaining chunks')
+        break
+      }
+      log.error({ err, chunkId }, 'neo4j save failed')
+      continue
+    }
+
+    totalEntities += extraction.entities.length
+    totalRelationships += extraction.relationships.length
     await sleep(DELAY_BETWEEN_ENTITY_CHUNKS_MS)
   }
 
@@ -86,12 +111,15 @@ export async function main(): Promise<void> {
     await setupQdrant(qdrantClient, env.COLLECTION_NAME, EMBEDDING_DIMS, logger)
     await setupNeo4j(neo4jDriver, logger)
 
+    const openrouterCircuit = new CircuitBreaker('openrouter', env.CIRCUIT_BREAKER_THRESHOLD)
+    const neo4jCircuit = new CircuitBreaker('neo4j', env.CIRCUIT_BREAKER_THRESHOLD)
+
     let processed = 0
     let failed = 0
 
     for (const filePath of pdfFiles) {
       try {
-        await processPDF(filePath, qdrantClient, neo4jDriver)
+        await processPDF(filePath, qdrantClient, neo4jDriver, openrouterCircuit, neo4jCircuit)
         processed++
       } catch (err) {
         failed++

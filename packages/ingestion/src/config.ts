@@ -13,6 +13,7 @@ const envSchema = z.object({
   NEO4J_USER: z.string().default('neo4j'),
   OLLAMA_URL: z.string().url().default('http://localhost:11434'),
   PDF_FOLDER: z.string().default('./pdfs'),
+  CIRCUIT_BREAKER_THRESHOLD: z.coerce.number().int().min(1).default(3),
 })
 
 const parsed = envSchema.safeParse(process.env)
