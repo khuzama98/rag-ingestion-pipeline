@@ -17,3 +17,40 @@ export async function withRetry<T>(
   // TypeScript strict: unreachable but required
   throw new Error('withRetry: exhausted')
 }
+
+export class CircuitOpenError extends Error {
+  constructor(serviceName: string) {
+    super(`Circuit open for service "${serviceName}" — skipping`)
+    this.name = 'CircuitOpenError'
+  }
+}
+
+export class CircuitBreaker {
+  private consecutiveFailures = 0
+  private _isOpen = false
+
+  constructor(
+    public readonly serviceName: string,
+    public readonly threshold: number,
+  ) {}
+
+  get isOpen(): boolean { return this._isOpen }
+
+  async call<T>(fn: () => Promise<T>): Promise<T> {
+    if (this._isOpen) {
+      throw new CircuitOpenError(this.serviceName)
+    }
+    try {
+      const result = await fn()
+      this.consecutiveFailures = 0
+      return result
+    } catch (err) {
+      if (err instanceof CircuitOpenError) throw err  // do not count circuit errors
+      this.consecutiveFailures++
+      if (this.consecutiveFailures >= this.threshold) {
+        this._isOpen = true
+      }
+      throw err
+    }
+  }
+}
