@@ -12,9 +12,13 @@
   },
   "scripts": {
     "build": "tsc --build",
-    "typecheck": "tsc --build --dry"
+    "typecheck": "tsc --build --dry",
+    "test": "vitest run"
   },
   "dependencies": {
     "@rag/types": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
   }
 }
