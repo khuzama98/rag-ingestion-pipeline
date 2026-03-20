@@ -1,2 +1,9 @@
-// Stub — ingestion logic will be added in Phase 3
-export {};
+export { processPDF, main } from './pipeline.js'
+export { extractTextFromPDF, chunkText } from './pdf.js'
+export { generateEmbedding } from './embedding.js'
+export { extractEntities } from './extraction.js'
+export { setupQdrant, saveChunksToQdrant } from './qdrant.js'
+export { setupNeo4j, createDocumentNode, saveToNeo4j, createDriver, withSession } from './neo4j.js'
+export { sleep, withRetry } from './utils.js'
+export type { Chunk } from './pdf.js'
+export type { Relationship, ExtractionResult } from './extraction.js'
