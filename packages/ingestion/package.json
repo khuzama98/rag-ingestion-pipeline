@@ -16,11 +16,17 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@qdrant/js-client-rest": "1.17.0",
     "@rag/types": "workspace:*",
     "dotenv": "catalog:",
+    "neo4j-driver": "^6.0.1",
+    "pdf-parse": "^1.1.1",
+    "pino": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pdf-parse": "^1.1.4",
     "vitest": "^4.1.0"
   }
 }

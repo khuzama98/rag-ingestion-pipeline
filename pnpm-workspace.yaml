@@ -7,6 +7,7 @@ catalog:
   dotenv: 16.6.1
   eslint: 10.0.3
   eslint-config-prettier: ^9.1.0
+  pino: ^10.3.1
   prettier: 3.8.1
   typescript: 5.9.3
   typescript-eslint: 8.57.1
