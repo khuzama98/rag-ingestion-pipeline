@@ -40,21 +40,34 @@ describe('generateEmbedding', () => {
   })
 
   it('throws on a non-ok HTTP response (e.g. 500)', async () => {
-    mockFetch.mockResolvedValueOnce({
+    // withRetry retries 3 times with delays — mock all 3 attempts with delay=0 via stub
+    const errorResponse = {
       ok: false,
       status: 500,
       text: async () => 'Internal Server Error',
-    })
+    }
+    // Mock sleep to resolve immediately so retries don't take 6s
+    vi.stubGlobal('setTimeout', (fn: () => void) => { fn(); return 0 })
+    mockFetch
+      .mockResolvedValueOnce(errorResponse)
+      .mockResolvedValueOnce(errorResponse)
+      .mockResolvedValueOnce(errorResponse)
     await expect(
       generateEmbedding('test', 'http://localhost:11434', 'nomic-embed-text', logger),
     ).rejects.toThrow('Ollama error: 500')
+    vi.unstubAllGlobals()
+    vi.stubGlobal('fetch', mockFetch)
   })
 
   it('throws on network error (fetch rejects)', async () => {
+    // Mock sleep to resolve immediately so retries don't wait
+    vi.stubGlobal('setTimeout', (fn: () => void) => { fn(); return 0 })
     mockFetch.mockRejectedValue(new Error('network failure'))
     await expect(
       generateEmbedding('test', 'http://localhost:11434', 'nomic-embed-text', logger),
     ).rejects.toThrow('network failure')
+    vi.unstubAllGlobals()
+    vi.stubGlobal('fetch', mockFetch)
   })
 
   it('mock fetch infrastructure is wired correctly', () => {
