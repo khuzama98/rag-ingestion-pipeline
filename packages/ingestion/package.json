@@ -16,7 +16,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@rag/types": "workspace:*"
+    "@rag/types": "workspace:*",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "vitest": "^4.1.0"
