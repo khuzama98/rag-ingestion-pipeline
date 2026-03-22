@@ -4,13 +4,7 @@ Ingest PDF documents into a hybrid vector + knowledge graph store, then query th
 
 ## How it works
 
-```
-PDFs  →  [ingestion pipeline]  →  Qdrant (vector)  +  Neo4j (graph)
-                                         ↓
-                               [velorath-lore skill]
-                                         ↓
-                                 Claude agent query
-```
+![Architecture](docs/rag-architecture.svg)
 
 1. **Ingestion** — `packages/ingestion` reads PDFs, chunks the text, embeds chunks via Ollama, stores them in Qdrant, and extracts named entities/relationships into Neo4j via an LLM (OpenRouter).
 2. **Retrieval** — `packages/skill` (@rag/skill) accepts a query, runs parallel vector search (Qdrant) and graph traversal (Neo4j), and returns formatted context.
