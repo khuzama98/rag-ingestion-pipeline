@@ -10,43 +10,64 @@ Ingest PDF documents into a hybrid vector + knowledge graph store, then query th
 2. **Retrieval** — `packages/skill` (@rag/skill) accepts a query, runs parallel vector search (Qdrant) and graph traversal (Neo4j), and returns formatted context.
 3. **Agent skill** — `skills/velorath-lore/index.js` is a thin shim that registers the skill with Claude and delegates all logic to `@rag/skill`.
 
+## Quick start
+
+```bash
+pnpm ingest
+```
+
+An interactive CLI will walk you through every step: prerequisites check, `.env` setup, starting services via Docker, building, and running the pipeline. Select only the steps you need.
+
+> **Requires:** [Docker](https://docker.com), [Node.js ≥ 22](https://nodejs.org), [pnpm](https://pnpm.io)
+
 ## Prerequisites
 
 | Service | Purpose | Default URL |
 |---------|---------|-------------|
-| [Ollama](https://ollama.com) | Text embeddings | `http://localhost:11434` |
+| [Ollama](https://ollama.com) | Text embeddings (`nomic-embed-text`) | `http://localhost:11434` |
 | [Qdrant](https://qdrant.tech) | Vector storage | `http://localhost:6333` |
 | [Neo4j](https://neo4j.com) | Knowledge graph | `bolt://localhost:7687` |
 | [OpenRouter](https://openrouter.ai) | LLM entity extraction | API key required |
 
-**Ollama model** — install the embedding model before running:
-```bash
-ollama pull nomic-embed-text
-```
+All three database services are managed via Docker Compose (`docker-compose.yml`). `pnpm ingest` starts them automatically. The Ollama embedding model (`nomic-embed-text`) is pulled automatically on first run.
 
-## Setup
+## Manual setup
+
+If you prefer not to use the interactive CLI:
 
 ```bash
-# 1. Install dependencies
+# 1. Start services
+docker compose up -d
+
+# 2. Pull embedding model
+docker compose exec ollama ollama pull nomic-embed-text
+
+# 3. Install dependencies and configure environment
 pnpm install
-
-# 2. Configure environment
 cp .env.example .env
 # Edit .env — set OPENROUTER_API_KEY and NEO4J_PASSWORD at minimum
 
-# 3. Build packages
+# 4. Build packages
 pnpm build
+
+# 5. Place PDFs and run
+mkdir pdfs && cp /path/to/your/documents/*.pdf pdfs/
+node packages/ingestion/dist/pipeline.js
 ```
 
-## Running the ingestion pipeline
+## Resetting the databases
+
+To clear all ingested data and re-run from scratch:
 
 ```bash
-# Place PDF files in ./pdfs/ (or set PDF_FOLDER in .env)
-mkdir pdfs
-cp /path/to/your/documents/*.pdf pdfs/
+# Delete Qdrant collection
+curl -X DELETE http://localhost:6333/collections/school-pdfs
 
-# Run the pipeline
-node packages/ingestion/dist/pipeline.js
+# Clear Neo4j graph (run in Neo4j browser at http://localhost:7474)
+# MATCH (n) DETACH DELETE n
+
+# Or via terminal (replace YOUR_PASSWORD)
+docker compose exec neo4j cypher-shell -u neo4j -p YOUR_PASSWORD "MATCH (n) DETACH DELETE n"
 ```
 
 The pipeline will:
@@ -107,6 +128,11 @@ pnpm build
 ## Project structure
 
 ```
+scripts/
+  setup.ts         Interactive setup CLI (pnpm ingest)
+
+docker-compose.yml Qdrant + Neo4j + Ollama services
+
 packages/
   ingestion/       @rag/ingestion — PDF ingestion pipeline
     src/

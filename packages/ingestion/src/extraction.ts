@@ -40,8 +40,10 @@ Format:
     { "from": "Concept1", "to": "Concept2", "type": "RELATES_TO" }
   ]
 }
-Relationship types: RELATES_TO, DEFINES, LEADS_TO, PART_OF, DEPENDS_ON, CAUSES, INVOLVES.
-Keep entity names short (2-4 words). Extract 3-8 entities.`
+Rules (hard limits — do not exceed):
+- entities: 3 to 8 items maximum. Each name must be 1-3 words, 20 characters or fewer.
+- relationships: 10 items maximum. Only use these types: RELATES_TO, DEFINES, LEADS_TO, PART_OF, DEPENDS_ON, CAUSES, INVOLVES.
+- Prefer fewer, more specific entities over many vague ones.`
 
 export async function extractEntities(
   text: string,
@@ -90,15 +92,42 @@ export async function extractEntities(
       .replace(/\n?```$/, '')
       .trim()
 
+    let raw: unknown
+    try {
+      raw = JSON.parse(cleaned)
+    } catch {
+      // TS-07: log chunkId + raw response — never swallow silently
+      logger.warn({ chunkId, raw: cleaned }, 'entity parse failure — skipping chunk')
+      return { entities: [], relationships: [] }
+    }
+
+    // Clamp over-sized arrays before validation so LLM over-generation doesn't skip the chunk
+    if (raw !== null && typeof raw === 'object' && !Array.isArray(raw)) {
+      const obj = raw as Record<string, unknown>
+      if (Array.isArray(obj['entities']) && obj['entities'].length > 8) {
+        logger.warn({ chunkId, count: obj['entities'].length }, 'too many entities — truncating to 8')
+        obj['entities'] = (obj['entities'] as unknown[]).slice(0, 8)
+      }
+      if (Array.isArray(obj['relationships']) && obj['relationships'].length > 10) {
+        logger.warn({ chunkId, count: obj['relationships'].length }, 'too many relationships — truncating to 10')
+        obj['relationships'] = (obj['relationships'] as unknown[]).slice(0, 10)
+      }
+      // Truncate entity names that exceed the 20-char limit
+      if (Array.isArray(obj['entities'])) {
+        obj['entities'] = (obj['entities'] as unknown[]).map((e) =>
+          typeof e === 'string' && e.length > 20 ? e.slice(0, 20).trim() : e,
+        )
+      }
+    }
+
     let parsed: z.infer<typeof ExtractionSchema>
     try {
-      parsed = ExtractionSchema.parse(JSON.parse(cleaned))
+      parsed = ExtractionSchema.parse(raw)
     } catch (err) {
       if (err instanceof z.ZodError) {
         // DATA-01: schema validation failure — log and skip
         logger.warn({ chunkId, issues: err.issues }, 'extraction failed schema validation — skipping chunk')
       } else {
-        // TS-07: log chunkId + raw response — never swallow silently
         logger.warn({ chunkId, raw: cleaned }, 'entity parse failure — skipping chunk')
       }
       return { entities: [], relationships: [] }
